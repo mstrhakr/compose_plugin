@@ -12,6 +12,30 @@ that live-host gates passed; report skips separately.
 
 This is still live-prod testing. Treat it as smoke validation, not full mutation testing.
 
+## Local icon regression on a server
+
+Install the candidate first. Configure an existing test stack with a bare local
+icon path in its Compose override and recreate it beforehand, so the running
+container reports `file://` plus that path. The file must be a readable,
+supported image under `/mnt/` or `/boot/config/plugins/compose.manager/`.
+Then run:
+
+```bash
+cd tests/e2e
+E2E_BASE_URL="https://your-unraid-host" \
+E2E_STORAGE_STATE=".auth/storage-state.json" \
+E2E_ICON_STACK="your-test-stack" \
+E2E_ICON_CONTAINER="your-test-container" \
+E2E_ICON_PATH="/mnt/user/icons/example.png" \
+npx playwright test --project=chromium tests/compose-local-icon.spec.ts
+```
+
+The test checks the actual container data, cache response and rendered image.
+It allows only the target stack's `getStackContainers` POST; other plugin POSTs
+are blocked. Fetching the icon can populate the plugin cache and repair the
+named container's Docker Manager icon cache. It does not deploy or recreate
+containers. Without all four `E2E_*` values the test is skipped.
+
 ## Isolated host stabilization gate
 
 This gate is **off by default**, even if older mutation suites were enabled.
