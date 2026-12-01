@@ -20,3 +20,28 @@ assert.equal(context.composeIconSrc('file://'), '/plugins/compose.manager/images
 assert.equal(context.composeIconSrc('https://example.com/icon.png'), '/plugins/compose.manager/IconCache.php?src=' + encodeURIComponent('https://example.com/icon.png'));
 assert.equal(context.composeIconSrc('data:image/png;base64,abc'), 'data:image/png;base64,abc');
 assert.equal(context.composeIconSrc('/plugins/example/icon.png'), '/plugins/example/icon.png');
+
+const main = fs.readFileSync(path.join(__dirname, '../../source/compose.manager/javascript/composeManagerMain.js'), 'utf8');
+for (const variable of ['url', 'iconUrl']) {
+    const preview = main.match(new RegExp('if \\(' + variable + ' && isValidIconSrc\\(' + variable + '\\)\\) \\{[^]*?\\n\\s*\\} else \\{[^]*?\\n\\s*\\}'));
+    assert.ok(preview, variable + ' preview handling exists');
+    for (const [value, expectedSrc, visible] of [
+        ['file://' + local, '/plugins/compose.manager/IconCache.php?src=' + encodeURIComponent(local), true],
+        [' file://' + local + ' ', '/plugins/compose.manager/IconCache.php?src=' + encodeURIComponent(local), true],
+        ['/plugins/example/icon.png', '/plugins/example/icon.png', true],
+        ['https://example.com/icon.png', 'https://example.com/icon.png', true],
+        ['data:image/png;base64,abc', 'data:image/png;base64,abc', true],
+        ['file:///etc/passwd', null, false],
+        ['', null, false],
+    ]) {
+        const state = { src: null, visible: false };
+        context[variable] = variable === 'url' ? value.trim() : value;
+        context.$ = selector => ({
+            attr: (name, src) => { assert.equal(selector, '#settings-icon-preview-img'); assert.equal(name, 'src'); state.src = src; },
+            show: () => { assert.equal(selector, '#settings-icon-preview'); state.visible = true; },
+            hide: () => { assert.equal(selector, '#settings-icon-preview'); state.visible = false; },
+        });
+        vm.runInNewContext(preview[0], context);
+        assert.deepEqual(state, { src: expectedSrc, visible }, variable + ' preview for ' + value);
+    }
+}
