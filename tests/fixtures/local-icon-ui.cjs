@@ -29,6 +29,7 @@ for (const variable of ['url', 'iconUrl']) {
         ['file://' + local, '/plugins/compose.manager/IconCache.php?src=' + encodeURIComponent(local), true],
         [' file://' + local + ' ', '/plugins/compose.manager/IconCache.php?src=' + encodeURIComponent(local), true],
         ['/plugins/example/icon.png', '/plugins/example/icon.png', true],
+        ['/path"><img src=x onerror=alert(1)>', '/path"><img src=x onerror=alert(1)>', true],
         ['https://example.com/icon.png', 'https://example.com/icon.png', true],
         ['data:image/png;base64,abc', 'data:image/png;base64,abc', true],
         ['file:///etc/passwd', null, false],
@@ -36,8 +37,13 @@ for (const variable of ['url', 'iconUrl']) {
     ]) {
         const state = { src: null, visible: false };
         context[variable] = variable === 'url' ? value.trim() : value;
+        context.document = {
+            getElementById: id => {
+                assert.equal(id, 'settings-icon-preview-img');
+                return { setAttribute: (name, src) => { assert.equal(name, 'src'); state.src = src; } };
+            },
+        };
         context.$ = selector => ({
-            attr: (name, src) => { assert.equal(selector, '#settings-icon-preview-img'); assert.equal(name, 'src'); state.src = src; },
             show: () => { assert.equal(selector, '#settings-icon-preview'); state.visible = true; },
             hide: () => { assert.equal(selector, '#settings-icon-preview'); state.visible = false; },
         });

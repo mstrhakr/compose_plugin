@@ -9,6 +9,11 @@ const loadFiles = main.match(/^function loadEditorFiles\([^]*?\n\}/m)![0];
 const iconSanitizer = main.match(/^function sanitizeIconPreviewSrc\([^]*?\n\}/m)![0];
 const iconHelpers = readFileSync(resolve(__dirname, '../../../source/compose.manager/javascript/composeIcons.js'), 'utf8');
 const iconPreview = main.match(/\$input\.data\('iconDebounce', setTimeout\(function\(\) \{([^]*?)\n\s*\}, 300\)\);/)![1];
+const settingsPreviews = ['url', 'iconUrl'].map(variable => {
+  const match = main.match(new RegExp('if \\(' + variable + ' && isValidIconSrc\\(' + variable + '\\)\\) \\{[^]*?\\n\\s*\\} else \\{[^]*?\\n\\s*\\}'));
+  if (!match) throw new Error('Missing settings icon preview handler: ' + variable);
+  return { variable, code: match[0] };
+});
 interface Harness extends Window {
   postEditorSourceSave(payload: Record<string, string | undefined>): { done(fn: (body: string) => void): void };
   loadEditorSharedSources(project: string): void;
@@ -211,4 +216,27 @@ test('icon preview uses exact service IDs and never retargets another element', 
   expect(result.iframeSource).toBeNull();
   expect(result.nonImageSource).toBeNull();
   expect(result.rejectedSource).toBe('/plugins/compose.manager/images/question.png');
+});
+
+test('settings icon previews treat HTML-like input as an image attribute', async ({ page }) => {
+  await page.route('**/*', route => route.abort());
+  await page.setContent('<div id="settings-icon-preview"><img id="settings-icon-preview-img"></div>');
+  await page.addScriptTag({ content: iconHelpers });
+  const results = await page.evaluate(({ previews }) => {
+    const preview = document.getElementById('settings-icon-preview')!;
+    const image = document.getElementById('settings-icon-preview-img')!;
+    const dollar = () => ({
+      show: () => { preview.style.display = ''; },
+      hide: () => { preview.style.display = 'none'; },
+    });
+    const malicious = '/path"><img src=x onerror=alert(1)>';
+    return previews.map(({ variable, code }) => {
+      const update = new Function('$', variable, code);
+      update(dollar, malicious);
+      return { src: image.getAttribute('src'), images: document.querySelectorAll('img').length };
+    });
+  }, { previews: settingsPreviews });
+  expect(results).toEqual(settingsPreviews.map(() => ({
+    src: '/path"><img src=x onerror=alert(1)>', images: 1,
+  })));
 });

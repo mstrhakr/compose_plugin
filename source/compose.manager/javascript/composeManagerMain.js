@@ -1600,7 +1600,8 @@ function initEditorModal() {
         settingsIconDebounce = setTimeout(function() {
             var url = $input.val().trim();
             if (url && isValidIconSrc(url)) {
-                $('#settings-icon-preview-img').attr('src', url.indexOf('file://') === 0 ? composeIconSrc(url) : url);
+                var previewImage = document.getElementById('settings-icon-preview-img');
+                if (previewImage) previewImage.setAttribute('src', url.indexOf('file://') === 0 ? composeIconSrc(url) : url);
                 $('#settings-icon-preview').show();
             } else {
                 $('#settings-icon-preview').hide();
@@ -7006,7 +7007,8 @@ function loadSettingsData(project, projectName) {
                 $('#settings-icon-url').val(iconUrl);
                 editorModal.originalSettings['icon-url'] = iconUrl;
                 if (iconUrl && isValidIconSrc(iconUrl)) {
-                    $('#settings-icon-preview-img').attr('src', iconUrl.trim().indexOf('file://') === 0 ? composeIconSrc(iconUrl) : iconUrl);
+                    var previewImage = document.getElementById('settings-icon-preview-img');
+                    if (previewImage) previewImage.setAttribute('src', iconUrl.trim().indexOf('file://') === 0 ? composeIconSrc(iconUrl) : iconUrl);
                     $('#settings-icon-preview').show();
                 } else {
                     $('#settings-icon-preview').hide();
