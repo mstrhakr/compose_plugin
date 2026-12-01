@@ -220,23 +220,31 @@ test('icon preview uses exact service IDs and never retargets another element', 
 
 test('settings icon previews treat HTML-like input as an image attribute', async ({ page }) => {
   await page.route('**/*', route => route.abort());
-  await page.setContent('<div id="settings-icon-preview"><img id="settings-icon-preview-img"></div>');
+  await page.setContent('<base href="https://example.test/"><div id="settings-icon-preview"><img id="settings-icon-preview-img"></div>');
   await page.addScriptTag({ content: iconHelpers });
-  const results = await page.evaluate(({ previews }) => {
+  const results = await page.evaluate(async ({ previews }) => {
     const preview = document.getElementById('settings-icon-preview')!;
     const image = document.getElementById('settings-icon-preview-img')!;
     const dollar = () => ({
       show: () => { preview.style.display = ''; },
       hide: () => { preview.style.display = 'none'; },
     });
-    const malicious = '/path"><img src=x onerror=alert(1)>';
-    return previews.map(({ variable, code }) => {
+    const sources = ['/path"><img src=x onerror=alert(1)>', 'https://example.test/%3C?q=<x>&a=1', 'data:image/svg+xml,<svg></svg>'];
+    return Promise.all(previews.flatMap(({ variable, code }) => {
       const update = new Function('$', variable, code);
-      update(dollar, malicious);
-      return { src: image.getAttribute('src'), images: document.querySelectorAll('img').length };
-    });
+      return sources.map(async source => {
+        update(dollar, source);
+        const resolved = (image as HTMLImageElement).src;
+        return {
+          resolved: source.startsWith('data:') ? await (await fetch(resolved)).text() : resolved,
+          expected: source.startsWith('data:') ? await (await fetch(source)).text() : new URL(source, document.baseURI).href,
+          images: document.querySelectorAll('img').length,
+        };
+      });
+    }));
   }, { previews: settingsPreviews });
-  expect(results).toEqual(settingsPreviews.map(() => ({
-    src: '/path"><img src=x onerror=alert(1)>', images: 1,
-  })));
+  for (const result of results) {
+    expect(result.resolved).toBe(result.expected);
+    expect(result.images).toBe(1);
+  }
 });

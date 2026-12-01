@@ -55,9 +55,15 @@ function composeIconSrc(src, containerName) {
     return s;
 }
 
+function composeIconPreviewSrc(src) {
+    var previewSrc = src.trim().indexOf('file://') === 0 ? composeIconSrc(src) : src;
+    return previewSrc.replace(/[<">]/g, encodeURIComponent);
+}
+
 if (typeof window !== 'undefined') {
     window.composeIconFallback = composeIconFallback;
     window.isValidIconSrc = isValidIconSrc;
     window.isCacheEligibleLocalIconPath = isCacheEligibleLocalIconPath;
     window.composeIconSrc = composeIconSrc;
+    window.composeIconPreviewSrc = composeIconPreviewSrc;
 }

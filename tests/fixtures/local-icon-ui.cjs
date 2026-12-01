@@ -29,10 +29,13 @@ for (const variable of ['url', 'iconUrl']) {
         ['file://' + local, '/plugins/compose.manager/IconCache.php?src=' + encodeURIComponent(local), true],
         [' file://' + local + ' ', '/plugins/compose.manager/IconCache.php?src=' + encodeURIComponent(local), true],
         ['/plugins/example/icon.png', '/plugins/example/icon.png', true],
-        ['/path"><img src=x onerror=alert(1)>', '/path"><img src=x onerror=alert(1)>', true],
+        ['/path"><img src=x onerror=alert(1)>', '/path%22%3E%3Cimg src=x onerror=alert(1)%3E', true],
         ['https://example.com/icon.png', 'https://example.com/icon.png', true],
+        ['https://example.com/%3C?q=<x>&a=1', 'https://example.com/%3C?q=%3Cx%3E&a=1', true],
         ['data:image/png;base64,abc', 'data:image/png;base64,abc', true],
+        ['data:image/svg+xml,<svg></svg>', 'data:image/svg+xml,%3Csvg%3E%3C/svg%3E', true],
         ['file:///etc/passwd', null, false],
+        ['javascript:alert(1)', null, false],
         ['', null, false],
     ]) {
         const state = { src: null, visible: false };

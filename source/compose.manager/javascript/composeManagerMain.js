@@ -1601,7 +1601,7 @@ function initEditorModal() {
             var url = $input.val().trim();
             if (url && isValidIconSrc(url)) {
                 var previewImage = document.getElementById('settings-icon-preview-img');
-                if (previewImage) previewImage.setAttribute('src', url.indexOf('file://') === 0 ? composeIconSrc(url) : url);
+                if (previewImage) previewImage.setAttribute('src', composeIconPreviewSrc(url));
                 $('#settings-icon-preview').show();
             } else {
                 $('#settings-icon-preview').hide();
@@ -7008,7 +7008,7 @@ function loadSettingsData(project, projectName) {
                 editorModal.originalSettings['icon-url'] = iconUrl;
                 if (iconUrl && isValidIconSrc(iconUrl)) {
                     var previewImage = document.getElementById('settings-icon-preview-img');
-                    if (previewImage) previewImage.setAttribute('src', iconUrl.trim().indexOf('file://') === 0 ? composeIconSrc(iconUrl) : iconUrl);
+                    if (previewImage) previewImage.setAttribute('src', composeIconPreviewSrc(iconUrl));
                     $('#settings-icon-preview').show();
                 } else {
                     $('#settings-icon-preview').hide();
