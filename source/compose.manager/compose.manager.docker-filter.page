@@ -1,5 +1,5 @@
 Menu="Docker:3"
-Cond="$var['fsState'] == 'Started' && exec('/etc/rc.d/rc.docker status | grep -v \"not\"')"
+Cond="$var['fsState'] == 'Started' && is_file('/var/run/dockerd.pid')"
 ---
 <?php
 $composeFilterConfig = parse_plugin_cfg('compose.manager');
