@@ -27,6 +27,11 @@ load '../bats_setup.bash'
     [ "$status" -eq 0 ]
 }
 
+@test "local file URI icons use the restricted icon cache" {
+    run node "$BATS_TEST_DIRNAME/../fixtures/local-icon-ui.cjs"
+    [ "$status" -eq 0 ]
+}
+
 @test "unchanged runtime preserves animations and menus while busy actions are disabled" {
     run node "$BATS_TEST_DIRNAME/../fixtures/runtime-redraw-ui.cjs"
     [ "$status" -eq 0 ]

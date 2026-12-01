@@ -17,6 +17,7 @@ function composeIconFallback(img) {
 function isValidIconSrc(src) {
     if (!src) return false;
     var s = src.trim();
+    if (s.indexOf('file://') === 0) return isCacheEligibleLocalIconPath(s.slice(7));
     return s.indexOf('http://') === 0 || s.indexOf('https://') === 0 ||
         s.indexOf('data:image/') === 0 || s.indexOf('/') === 0;
 }
@@ -36,6 +37,7 @@ function composeIconSrc(src, containerName) {
         return '/plugins/compose.manager/images/question.png';
     }
     var s = src.trim();
+    if (s.indexOf('file://') === 0) s = s.slice(7);
     if (s.indexOf('/plugins/compose.manager/IconCache.php?') === 0) {
         return s;
     }
