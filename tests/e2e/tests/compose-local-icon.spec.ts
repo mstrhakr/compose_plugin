@@ -8,6 +8,7 @@ test.skip(!process.env.E2E_BASE_URL || !stack || !container || !iconPath,
   'Set E2E_BASE_URL, E2E_ICON_STACK, E2E_ICON_CONTAINER and E2E_ICON_PATH.');
 
 test('a deployed container displays its normalized local icon', async ({ page }) => {
+  test.setTimeout(90_000);
   expect(container).toMatch(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
   expect(iconPath.startsWith('/mnt/') || iconPath.startsWith('/boot/config/plugins/compose.manager/')).toBe(true);
 

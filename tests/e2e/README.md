@@ -34,7 +34,8 @@ The test checks the actual container data, cache response and rendered image.
 It allows only the target stack's `getStackContainers` POST; other plugin POSTs
 are blocked. Fetching the icon can populate the plugin cache and repair the
 named container's Docker Manager icon cache. It does not deploy or recreate
-containers. Without all four `E2E_*` values the test is skipped.
+containers. The details request can also refresh saved container metadata for
+the target stack. Without all four `E2E_*` values the test is skipped.
 
 ## Isolated host stabilization gate
 
