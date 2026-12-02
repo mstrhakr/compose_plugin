@@ -9,6 +9,7 @@ composer.phar
 
 # PHP dependencies (install via composer install)
 /vendor/
+/source/compose.manager/vendor/
 
 # PHPUnit
 /.phpunit.cache/
@@ -28,3 +29,7 @@ Thumbs.db
 # Runtime config files (created at runtime, not source)
 autoupdate.json
 .env
+
+# Local research exports (not for redistribution)
+/docs/contracts/compose-manager-plus-forum-research.md
+/docs/contracts/git-commit-messages.txt
