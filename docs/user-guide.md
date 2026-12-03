@@ -50,6 +50,8 @@ Individual, **Check All**, and periodic browser update checks inspect all existi
 
 Services built locally from a `build:` section without a published `image:` are checked against the base image of their Dockerfile's final stage. An update is shown when the registry's base image no longer matches the layers the local image was built on. To apply it, enable **Build on update** for the stack; **Update Stack** then rebuilds with `docker compose build --pull` so the newer base image is used (base images that only exist locally are built from the local copy).
 
+Services with an `image:` and `pull_policy: never` or `pull_policy: build` are not looked up in a registry, because Compose never pulls them (for example an image made with `docker build` or `docker load` on the server). They show as **Current** instead of **Unchecked**, and the check logs no warning for them. A `pull_policy: build` service without an `image:` is still checked against its base image as described above.
+
 Base checks honor the originating stage's platform and the Compose service's
 default platform. Unsupported/unresolved platforms and non-image named build
 contexts remain unchecked rather than being compared against an unrelated image.

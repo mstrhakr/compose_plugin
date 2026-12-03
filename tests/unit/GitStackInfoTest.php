@@ -168,6 +168,32 @@ final class GitStackInfoTest extends TestCase
         $this->assertSame('linux/arm64', $builds['app']['platform']);
     }
 
+    public function testBuildConfigsReportServicesComposeNeverPulls(): void
+    {
+        exec('docker compose version 2>/dev/null', $output, $exitCode);
+        if ($exitCode !== 0) {
+            $this->markTestSkipped('docker compose is not available.');
+        }
+        mkdir($this->clone . '/whoami/app');
+        file_put_contents($this->clone . '/whoami/app/Dockerfile', "FROM alpine:3.20\n");
+        file_put_contents($this->clone . '/whoami/compose.yaml', "services:\n"
+            . "  whoami:\n    image: traefik/whoami\n"
+            . "  pulled:\n    image: alpine:3.20\n    pull_policy: always\n"
+            . "  loaded:\n    image: myapp-backend:latest\n    pull_policy: never\n"
+            . "  built:\n    image: myapp-built:latest\n    build: ./app\n    pull_policy: build\n"
+            . "  named:\n    image: myapp-named:latest\n    build: ./app\n");
+
+        $builds = $this->stack()->getBuildConfigs();
+
+        $this->assertEqualsCanonicalizing(['loaded', 'built', 'named'], array_keys($builds));
+        $this->assertNull($builds['loaded']['build']);
+        $this->assertSame('myapp-backend:latest', $builds['loaded']['image']);
+        $this->assertSame('never', $builds['loaded']['pullPolicy']);
+        $this->assertSame('build', $builds['built']['pullPolicy']);
+        $this->assertSame($this->clone . '/whoami/app', $builds['built']['build']['context']);
+        $this->assertArrayNotHasKey('pullPolicy', $builds['named']);
+    }
+
     public function testMissingOverridesAreLeftOut(): void
     {
         @unlink($this->stackDir . '/compose.override.yaml');

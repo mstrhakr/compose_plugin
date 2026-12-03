@@ -4027,8 +4027,10 @@ class StackInfo
     /**
      * Resolved build sections for services that build locally, including
      * services behind profiles (hasBuildConfig() only sees default ones).
+     * Services Compose never pulls (pull_policy never or build) are included
+     * with their pullPolicy, and a null build when they do not build.
      *
-     * @return array<string, array{build: array<string, mixed>, image: ?string, platform?: string}> Keyed by service name
+     * @return array<string, array{build: ?array<string, mixed>, image: ?string, platform?: string, pullPolicy?: string}> Keyed by service name
      */
     public function getBuildConfigs(): array
     {
@@ -4058,13 +4060,21 @@ class StackInfo
         }
         $builds = [];
         foreach ($config['services'] as $service => $definition) {
-            if (!is_array($definition) || !is_array($definition['build'] ?? null)) {
+            if (!is_array($definition)) {
+                continue;
+            }
+            $build = is_array($definition['build'] ?? null) ? $definition['build'] : null;
+            $pullPolicy = in_array($definition['pull_policy'] ?? null, ['never', 'build'], true) ? $definition['pull_policy'] : null;
+            if ($build === null && $pullPolicy === null) {
                 continue;
             }
             $image = trim((string) ($definition['image'] ?? ''));
-            $builds[(string) $service] = ['build' => $definition['build'], 'image' => $image !== '' ? $image : null];
+            $builds[(string) $service] = ['build' => $build, 'image' => $image !== '' ? $image : null];
             if (is_string($definition['platform'] ?? null) && $definition['platform'] !== '') {
                 $builds[(string) $service]['platform'] = $definition['platform'];
+            }
+            if ($pullPolicy !== null) {
+                $builds[(string) $service]['pullPolicy'] = $pullPolicy;
             }
         }
         return $builds;
