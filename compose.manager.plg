@@ -36,17 +36,9 @@
 >
 
 <CHANGES>
-###2026.12.02
-- Bug Fixes (icons): route local file previews through cache
-- Bug Fixes (icons): display normalized local file icons
-- Bug Fixes (navigation): avoid Docker status probes in page conditions
-- Bug Fixes (updates): use compatible registry user agent
-- Tests (icons): allow slow hosts and document cache writes
-- Tests (icons): add opt-in live local icon regression
-- Chores: ignore local dependencies and research exports
-- Encode unsafe characters in preview URLs
-- Use DOM attributes for settings icon previews
-- [View all changes](https://github.com/mstrhakr/compose_plugin/compare/v2026.11.16...v2026.12.02)
+###2026.12.04
+- Bug Fixes (update-check): skip registry lookups for services with pull_policy never or build
+- [View all changes](https://github.com/mstrhakr/compose_plugin/compare/v2026.12.02...v2026.12.04)
 </CHANGES>
 
 <!-- The 'pre-install' script. -->
