@@ -529,6 +529,58 @@ class UpdateCheckTest extends TestCase
         $this->assertSame('', $results['local-only']['remote']);
     }
 
+    public function testServicesComposeNeverPullsAreNotLookedUpOnARegistry(): void
+    {
+        $context = $this->createTempDir();
+        file_put_contents($context . '/Dockerfile', "FROM alpine:3.20\n");
+        $checker = new class extends \ComposeUpdateCheck {
+            public array $checkedImages = [];
+            public array $fetched = [];
+
+            public function checkMany(array $images, ?string $platform = null): array
+            {
+                $this->checkedImages = $images;
+                return ['library/postgres:18' => ['local' => 'sha256:pg', 'remote' => 'sha256:pg', 'status' => 'up-to-date', 'hasUpdate' => false]];
+            }
+
+            protected function fetchRemoteImageConfig(string $image, ?string $platform = null): ?array
+            {
+                $this->fetched[] = $image;
+                return ['digest' => 'sha256:base', 'diffIds' => ['sha256:l1']];
+            }
+        };
+        \DockerClient::setMockResponse('/containers/db/json', ['Image' => 'sha256:pg']);
+        \DockerClient::setMockResponse('/containers/loaded/json', ['Image' => 'sha256:loaded']);
+        \DockerClient::setMockResponse('/containers/built/json', ['Image' => 'sha256:built']);
+        \DockerClient::setMockResponse('/containers/build-only/json', ['Image' => 'sha256:build-only']);
+        \DockerClient::setMockResponse('/images/' . rawurlencode('sha256:build-only') . '/json', ['RootFS' => ['Layers' => ['sha256:l1', 'sha256:mine']]]);
+
+        $build = ['context' => $context];
+        $results = $checker->checkContainers([
+            ['Name' => 'db', 'Service' => 'db', 'Image' => 'postgres:18'],
+            ['Name' => 'loaded', 'Service' => 'loaded', 'Image' => 'myapp-backend:latest'],
+            ['Name' => 'built', 'Service' => 'built', 'Image' => 'myapp-built:latest'],
+            ['Name' => 'build-only', 'Service' => 'build-only', 'Image' => 'stack-build-only'],
+        ], [
+            'loaded' => ['build' => null, 'image' => 'myapp-backend:latest', 'pullPolicy' => 'never'],
+            'built' => ['build' => $build, 'image' => 'myapp-built:latest', 'pullPolicy' => 'build'],
+            'build-only' => ['build' => $build, 'image' => null, 'pullPolicy' => 'build'],
+        ]);
+
+        $this->assertSame(['postgres:18'], $checker->checkedImages, 'Only the pulled image is looked up on a registry.');
+        $this->assertSame(['library/alpine:3.20'], $checker->fetched, 'Build-only services keep their base image check.');
+        $this->assertSame('up-to-date', $results['db']['status']);
+        foreach (['loaded' => 'sha256:loaded', 'built' => 'sha256:built'] as $name => $local) {
+            $this->assertSame('up-to-date', $results[$name]['status']);
+            $this->assertFalse($results[$name]['hasUpdate']);
+            $this->assertSame('current', $results[$name]['updateReadiness']);
+            $this->assertSame('image', $results[$name]['updateKind']);
+            $this->assertSame($local, $results[$name]['local']);
+        }
+        $this->assertSame('build-base', $results['build-only']['updateKind']);
+        $this->assertSame('current', $results['build-only']['updateReadiness']);
+    }
+
     public function testPublishedContainerUsesInspectedReferenceWhenPsShowsAnImageId(): void
     {
         $checker = new class extends \ComposeUpdateCheck {

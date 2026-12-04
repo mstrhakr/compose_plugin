@@ -85,8 +85,10 @@ class ComposeUpdateCheck
      * locally. Build-only services have no registry tag, so they are checked
      * against their Dockerfile base image instead. Services that also name an
      * image retain unknown application evidence when registry checks fail.
+     * Named images Compose never pulls (pull_policy never or build) are not
+     * looked up on a registry and are reported like digest-pinned images.
      *
-     * @param array<string, array{build: array<string, mixed>, image: ?string, platform?: string}> $buildConfigs Keyed by service name
+     * @param array<string, array{build: ?array<string, mixed>, image: ?string, platform?: string, pullPolicy?: string}> $buildConfigs Keyed by service name
      * @return array<string, array{local: string, remote: string, status: string, hasUpdate: bool, localImage: string, updateKind: string, updateReadiness: string, image?: string}>
      */
     public function checkContainers(array $containers, array $buildConfigs = []): array
@@ -108,7 +110,7 @@ class ComposeUpdateCheck
             $image = trim((string) ($container['Image'] ?? $container['image'] ?? ''));
             $build = $buildConfigs[ContainerInfo::resolveService($container)] ?? null;
             if ($image !== '' && strpos($image, '@sha256:') === false
-                && ($build === null || $build['image'] !== null)) {
+                && ($build === null || $build['image'] !== null) && !self::isNeverPulled($build)) {
                 $images[$build['platform'] ?? ''][] = $image;
             }
         }
@@ -132,7 +134,7 @@ class ComposeUpdateCheck
             if ($local === null) {
                 composeLogger('Container image digest unavailable', ['container' => $name], 'user', 'warning', 'update-check');
             }
-            if (strpos($image, '@sha256:') !== false) {
+            if (strpos($image, '@sha256:') !== false || self::isNeverPulled($build)) {
                 $results[$name] = $this->summarize($local, $local)['result'] + [
                     'localImage' => (string) ($local ?? ''), 'updateKind' => 'image',
                     'updateReadiness' => $local === null ? 'unknown' : 'current',
@@ -153,6 +155,18 @@ class ComposeUpdateCheck
             $results[$name]['image'] = $image;
         }
         return $results;
+    }
+
+    /**
+     * A named image Compose never pulls (pull_policy never or build) is not
+     * updated from a registry, so a registry lookup has nothing to compare.
+     * Build-only services are still checked against their Dockerfile base image.
+     *
+     * @param array{build: ?array<string, mixed>, image: ?string, platform?: string, pullPolicy?: string}|null $build
+     */
+    private static function isNeverPulled(?array $build): bool
+    {
+        return $build !== null && $build['image'] !== null && isset($build['pullPolicy']);
     }
 
     /**
