@@ -2,11 +2,11 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name "compose.manager">
 <!ENTITY author "mstrhakr">
-<!ENTITY version     "2026.12.02">
+<!ENTITY version     "2026.12.04">
 <!ENTITY launch "Settings/&name;.settings">
 <!ENTITY packageVER "&version;">
-<!ENTITY packageMD5  "21e51bf1f1492208c1fdf024d8030673">
-<!ENTITY pkgBUILD    "1004">
+<!ENTITY packageMD5  "68bd124c17f2f4198f08006a44aad80d">
+<!ENTITY pkgBUILD    "0838">
 <!ENTITY packageName "&name;-&packageVER;-noarch-&pkgBUILD;">
 <!ENTITY packagefile "&packageName;.txz">
 <!ENTITY github "mstrhakr/compose_plugin">
