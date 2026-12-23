@@ -61,6 +61,7 @@ define('COMPOSE_GIT_CREDENTIAL_DIR', sys_get_temp_dir() . '/compose_git_credenti
 // A scripted stand-in for the docker CLI (see FakeDocker in the git deploy tests).
 define('COMPOSE_DOCKER_BIN', sys_get_temp_dir() . '/compose_fake_docker/docker');
 define('COMPOSE_LOCK_DIR', sys_get_temp_dir() . '/compose_manager_locks');
+define('COMPOSE_UI_OPERATION_DIR', sys_get_temp_dir() . '/compose-manager-ui-operations');
 // Point to the dev-env resvg binary when present; plugin path used on real Unraid
 define('COMPOSE_RESVG_BIN',          is_executable('/tmp/resvg') ? '/tmp/resvg'
     : '/usr/local/emhttp/plugins/compose.manager/bin/resvg');

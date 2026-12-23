@@ -133,7 +133,9 @@ returns `{url, operations:{folder:id}}`, with a plugin-local managed terminal UR
 Background dispatch returns `{background:true, operations:{folder:id}}`.
 Bulk responses can also contain `failures:{folder:message}` for configuration
 skips. Identity/configuration refusals use error/message responses; they are not
-terminal URLs. A confirmed terminal launch failure can return
+terminal URLs. When the receipt folder cannot be used, for example because its
+owner was changed, tracked actions are refused before any dispatch with
+`{error:"operation", message}`. A confirmed terminal launch failure can return
 `{error:"terminal", message, operations}` with unstarted receipts failed.
 
 Once work is accepted, viewer/startup uncertainty can instead return

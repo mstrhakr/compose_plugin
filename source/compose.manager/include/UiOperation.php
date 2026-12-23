@@ -7,22 +7,57 @@ function composeUiOperationFile(string $project, string $id): string
     if (preg_match('/^[a-f0-9]{32}$/D', $id) !== 1) {
         throw new InvalidArgumentException('Invalid operation identifier.');
     }
-    return sys_get_temp_dir() . '/compose-manager-ui-operations/' . hash('sha256', $project) . '-' . $id . '.json';
+    return rtrim(COMPOSE_UI_OPERATION_DIR, '/') . '/' . hash('sha256', $project) . '-' . $id . '.json';
+}
+
+/**
+ * The folder for receipts, made if missing. One that is a symlink, belongs to another
+ * user or is open to others is refused: they could read or swap the files in it.
+ */
+function composePrepareUiOperationDirectory(): string
+{
+    $directory = rtrim(COMPOSE_UI_OPERATION_DIR, '/');
+    if (!file_exists($directory) && !is_link($directory) && !@mkdir($directory, 0700, true) && !is_dir($directory)) {
+        throw new RuntimeException("Could not create $directory, so the command was not started.");
+    }
+    clearstatcache(true, $directory);
+    if (is_link($directory) || !is_dir($directory)) {
+        throw new RuntimeException("$directory is not a plain folder, so the command was not started. Remove it and try again.");
+    }
+    $owner = fileowner($directory);
+    if ($owner !== (function_exists('posix_geteuid') ? posix_geteuid() : 0)) {
+        throw new RuntimeException("$directory belongs to another user (ID $owner), so the command was not started. "
+            . 'Remove it and try again. If this comes back, look for a container that maps ' . dirname($directory)
+            . ' and changes the owner of what is in it.');
+    }
+    if ((fileperms($directory) & 0077) !== 0) {
+        throw new RuntimeException("$directory is open to other users, so the command was not started. Remove it and try again.");
+    }
+    return $directory;
+}
+
+/**
+ * Why a tracked command cannot start, or null. Asked before anything is dispatched, so
+ * the browser gets the reason instead of a failed request.
+ */
+function composeUiOperationProblem(): ?string
+{
+    if (($_POST['trackOperation'] ?? '') !== '1') {
+        return null;
+    }
+    try {
+        composePrepareUiOperationDirectory();
+    } catch (RuntimeException $error) {
+        return $error->getMessage();
+    }
+    return null;
 }
 
 function composeCreateUiOperation(string $project): string
 {
     $id = bin2hex(random_bytes(16));
     $file = composeUiOperationFile($project, $id);
-    $directory = dirname($file);
-    if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
-        throw new RuntimeException('Unable to create operation receipt directory.');
-    }
-    if (is_link($directory)
-        || fileowner($directory) !== (function_exists('posix_geteuid') ? posix_geteuid() : 0)
-        || (fileperms($directory) & 0077) !== 0) {
-        throw new RuntimeException('Operation receipt directory is not private.');
-    }
+    $directory = composePrepareUiOperationDirectory();
     composeExpireUiOperations($directory);
     if (file_put_contents($file, '{"state":"queued"}', LOCK_EX) === false) {
         throw new RuntimeException('Unable to queue operation receipt.');

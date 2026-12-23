@@ -13,6 +13,13 @@ $background = isset($_POST['background']) && $_POST['background'] == '1';
 $removeOrphans = isset($_POST['removeOrphans']) && $_POST['removeOrphans'] == '1';
 $followLogs = isset($_POST['followLogs']) && $_POST['followLogs'] == '1';
 
+$operationProblem = composeUiOperationProblem();
+if ($operationProblem !== null) {
+    composeLogger('Unable to track the command', ['message' => $operationProblem], 'user', 'error', 'operation');
+    echo json_encode(['error' => 'operation', 'message' => $operationProblem]);
+    return;
+}
+
 switch ($_POST['action']) {
     case 'composeUp':
         echoComposeCommand('up', [
