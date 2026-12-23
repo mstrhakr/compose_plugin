@@ -50,6 +50,9 @@ defined('COMPOSE_GIT_DEFAULT_CLONES_ROOT') || define('COMPOSE_GIT_DEFAULT_CLONES
 defined('COMPOSE_DOCKER_BIN') || define('COMPOSE_DOCKER_BIN', 'docker');
 // compose.sh's per-stack lock files (its LOCK_DIR), which compose-git takes too.
 defined('COMPOSE_LOCK_DIR') || define('COMPOSE_LOCK_DIR', '/var/run/compose.manager');
+// Receipts and output of the commands started from the web UI. Not in /tmp: a container that
+// maps all of /tmp can change the owner of everything in it.
+defined('COMPOSE_UI_OPERATION_DIR') || define('COMPOSE_UI_OPERATION_DIR', '/var/tmp/compose-manager-ui-operations');
 
 /**
  * Reserved filename at the compose root level used by the plugin installer
