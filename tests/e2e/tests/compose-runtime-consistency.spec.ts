@@ -366,6 +366,25 @@ test.describe('Runtime reconciliation', () => {
     expect(result).toEqual({ requests: 4, cached: [], paints: 0 });
   });
 
+  test('health comes from the last check only while the container runs', async ({ page }) => {
+    const health = fn('composeNormalizeHealthStatus', 'composeAggregateStackHealth');
+    const labels = await page.evaluate(health => new Function(`
+      ${health}
+      var label = (status, state) => composeRenderHealthBadge(status, state).replace(/<[^>]*>/g, '').trim();
+      return {
+        running: ['healthy', 'unhealthy', 'starting', ''].map(status => label(status, 'running')),
+        // Docker reports "unhealthy" once it stops checking, also after a clean stop
+        exited: label('unhealthy', 'exited'),
+        paused: label('unhealthy', 'paused'),
+        stoppedStack: label('stopped', 'exited'),
+      };
+    `)(), health);
+    expect(labels).toEqual({
+      running: ['healthy', 'unhealthy', 'starting', 'n/a'],
+      exited: 'stopped', paused: 'stopped', stoppedStack: 'stopped',
+    });
+  });
+
   test('empty action responses clear progress and show an explicit error', async ({ page }) => {
     const action = fn('performComposeAction', 'confirmedComposeAction');
     const result = await page.evaluate(action => new Function(`
