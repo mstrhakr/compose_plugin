@@ -546,18 +546,18 @@ function composeNormalizeHealthStatus(rawHealth, state) {
     var health = String(rawHealth || '').toLowerCase().trim();
     var normalizedState = String(state || '').toLowerCase().trim();
 
-    if (health === 'healthy' || health === 'unhealthy' || health === 'starting') {
-        return health;
-    }
+    // Docker sets "unhealthy" when it stops checking, so a stored result counts only while running
     if (normalizedState !== 'running') {
         return 'stopped';
+    }
+    if (health === 'healthy' || health === 'unhealthy' || health === 'starting') {
+        return health;
     }
     return 'none';
 }
 
 function composeHealthMeta(status) {
-    var normalized = composeNormalizeHealthStatus(status, 'running');
-    switch (normalized) {
+    switch (status) {
         case 'healthy':
             return { icon: 'check-circle', textClass: 'green-text', label: 'healthy' };
         case 'unhealthy':
