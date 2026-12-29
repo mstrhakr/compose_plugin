@@ -379,7 +379,7 @@ foreach ($stackInfos as $stackInfo) {
     // Name column
     $o .= "<td class='col-name'>";
     $o .= "<span class='inner'><span class='appname'>$projectNameHtml</span><br>";
-    $o .= "<i class='fa fa-$shape $status $color compose-status-icon' data-status='$status'></i><span class='state'>$statusLabel</span>";
+    $o .= "<i class='fa fa-$shape $status $color compose-status-icon' data-status='$status'></i><span class='state' data-state-label='" . htmlspecialchars($statusLabel, ENT_QUOTES, 'UTF-8') . "'>$statusLabel</span>";
     if ($hasInvalidIndirect) {
         composeLogger('Rendering invalid indirect warning in stack list', [
             'project' => $stackInfo->projectFolder,

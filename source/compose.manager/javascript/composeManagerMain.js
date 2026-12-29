@@ -872,7 +872,7 @@ function composeLoadlist() {
                 $('#compose_stacks tr.compose-sortable').each(function() {
                     var $row = $(this);
                     if (composeStackActionInProgress[$row.data('project')]) return;
-                    var stateText = $row.find('.state').text().toLowerCase();
+                    var stateText = ($row.find('.state').attr('data-state-label') || '').toLowerCase();
                     var $icon = $row.find('.compose-status-icon').first();
                     if (!$icon.length) return;
                     var desiredShape = null;
@@ -929,6 +929,10 @@ function composeLoadlist() {
                     if ($s.data('orig-text')) {
                         $s.text($s.data('orig-text'));
                         $s.removeData('orig-text');
+                    }
+                    if (typeof $s.data('orig-label') !== 'undefined') {
+                        $s.attr('data-state-label', $s.data('orig-label'));
+                        $s.removeData('orig-label');
                     }
                 });
             } catch (e) {}
@@ -2283,7 +2287,7 @@ function updateAllStacks() {
         var $stackRow = $('#compose_stacks tr.compose-sortable[data-project="' + stackName + '"]');
         if ($stackRow.length === 0) continue;
         // Derive running state from DOM — saved status may be stale
-        var rowStateText = $stackRow.find('.state').text();
+        var rowStateText = $stackRow.find('.state').attr('data-state-label') || '';
         var isRunning = rowStateText.indexOf('started') !== -1 || rowStateText.indexOf('partial') !== -1;
 
         var autostart = $stackRow.find('.auto_start').is(':checked');
@@ -4936,7 +4940,9 @@ function renderStackActionProgress(stackName) {
         // Use same spinner as containers to keep UI consistent
         $icon.removeClass().addClass('fa fa-refresh fa-spin compose-status-spinner compose-status-icon');
         if (!$state.data('orig-text')) $state.data('orig-text', $state.text());
+        if (typeof $state.data('orig-label') === 'undefined') $state.data('orig-label', $state.attr('data-state-label') || '');
         $state.text(operation.text);
+        $state.attr('data-state-label', operation.text);
     } else {
         // Restore original icon classes if we saved them
         if ($icon.data('orig-class')) {
@@ -4947,6 +4953,10 @@ function renderStackActionProgress(stackName) {
         if ($state.data('orig-text')) {
             $state.text($state.data('orig-text'));
             $state.removeData('orig-text');
+        }
+        if (typeof $state.data('orig-label') !== 'undefined') {
+            $state.attr('data-state-label', $state.data('orig-label'));
+            $state.removeData('orig-label');
         }
     }
 }
@@ -5254,7 +5264,7 @@ function startAllStacks() {
 
         // Only include stopped stacks
         var $stateEl = $row.find('.state');
-        var stateText = $stateEl.text();
+        var stateText = $stateEl.attr('data-state-label') || '';
         if (stateText === 'stopped' || !isUp) {
             stacks.push({
                 project: project,
@@ -5368,7 +5378,7 @@ function stopAllStacks() {
 
         // Only include running stacks
         var $stateEl = $row.find('.state');
-        var stateText = $stateEl.text();
+        var stateText = $stateEl.attr('data-state-label') || '';
         if (stateText !== 'stopped' && isUp) {
             stacks.push({
                 project: project,
@@ -6163,7 +6173,7 @@ function openStackActionsMenu(event, stackId) {
 
     // Show/hide certain actions based on state
     // Delete is disabled when stack is running
-    var $deleteBtn = $('.stack-action-item:contains("Delete Stack")');
+    var $deleteBtn = $('.stack-action-item.stack-action-danger');
     if (isUp) {
         $deleteBtn.addClass('disabled').prop('disabled', true);
     } else {
@@ -9218,7 +9228,7 @@ function renderContainerDetails(stackId, containers, project) {
         html += '<img src="' + composeEscapeAttr(iconSrc) + '" class="img" onerror="composeIconFallback(this)">';
         html += '</span>';
         html += '<span class="inner"><span class="appname">' + composeEscapeHtml(shortName) + '</span><br>';
-        html += '<i class="fa fa-' + shape + ' ' + statusText + ' ' + color + '"></i><span class="state">' + statusText + '</span>';
+        html += '<i class="fa fa-' + shape + ' ' + statusText + ' ' + color + '"></i><span class="state" data-state-label="' + composeEscapeAttr(statusText) + '">' + statusText + '</span>';
         html += '</span></span>';
         html += '</td>';
 
@@ -9427,7 +9437,10 @@ function updateParentStackFromContainers(stackId, project) {
         var totalCount = stateInfo.totalCount;
         var anyRunning = runningCount > 0;
         var newState = stateInfo.state;
-        if ($stateEl.text() !== stateInfo.label) $stateEl.text(stateInfo.label);
+        if (($stateEl.attr('data-state-label') || '') !== stateInfo.label) {
+            $stateEl.attr('data-state-label', stateInfo.label);
+            $stateEl.text(stateInfo.label);
+        }
         $stateEl.removeData('orig-text');
         if (!isChecking) {
             updateStackUpdateUI(project, stackInfo);
@@ -9719,6 +9732,7 @@ function containerAction(containerName, action, stackId) {
     // Also preserve/modify the state text (e.g. 'starting', 'stopping') while action runs
     var $stateTextEl = $iconWrap.closest('td').find('.inner .state').first();
     var stateOrigText = null;
+    var stateOrigLabel = null;
     var actionStatusTextMap = {
         start: 'starting',
         stop: 'stopping',
@@ -9760,7 +9774,9 @@ function containerAction(containerName, action, stackId) {
     if (__spinnerInserted && $stateTextEl.length) {
         try {
             stateOrigText = $stateTextEl.text();
+            stateOrigLabel = $stateTextEl.attr('data-state-label') || '';
             $stateTextEl.attr('data-orig-text', stateOrigText);
+            $stateTextEl.attr('data-state-label', actionStatusText);
             $stateTextEl.text(actionStatusText);
             composeLogger('set-status', {
                 container: containerName,
@@ -9776,6 +9792,7 @@ function containerAction(containerName, action, stackId) {
         if (operation) setStackActionInProgress(actionProject, false, null, operation);
         if (statusOrigClass !== null) $statusIcon.attr('class', statusOrigClass);
         if (stateOrigText !== null) $stateTextEl.text(stateOrigText);
+        if (stateOrigLabel !== null) $stateTextEl.attr('data-state-label', stateOrigLabel);
         if ($icon && $icon.length) {
             $icon.attr('class', originalClass).css('opacity', 1);
         }

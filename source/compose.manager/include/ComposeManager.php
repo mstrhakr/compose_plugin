@@ -553,6 +553,8 @@ if ($cpuCount <= 0) {
 $acePath = file_exists('/usr/local/emhttp/plugins/dynamix/javascript/ace/ace.js')
     ? '/webGui/javascript/ace'
     : '/plugins/compose.manager/javascript/ace';
+require_once __DIR__ . '/InterfaceLanguage.php';
+echo compose_manager_i18n_scripts();
 ?>
 <script src="<?php autov($acePath . '/ace.js'); ?>" type="text/javascript"></script>
 <script src="<?php autov('/plugins/compose.manager/javascript/js-yaml/js-yaml.min.js'); ?>" type="text/javascript"></script>
