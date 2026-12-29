@@ -18,6 +18,8 @@ $composeCliVersion = trim(shell_exec('docker compose version --short 2>/dev/null
 $acePath = file_exists('/usr/local/emhttp/plugins/dynamix/javascript/ace/ace.js')
     ? '/webGui/javascript/ace'
     : '/plugins/compose.manager/javascript/ace';
+require_once '/usr/local/emhttp/plugins/compose.manager/include/InterfaceLanguage.php';
+echo compose_manager_i18n_scripts();
 ?>
 <link type="text/css" rel="stylesheet" href="<?php autov('/webGui/styles/jquery.switchbutton.css'); ?>">
 <link type="text/css" rel="stylesheet" href="<?php autov('/webGui/styles/jquery.filetree.css'); ?>">

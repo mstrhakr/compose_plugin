@@ -95,7 +95,8 @@ $dashboardJsSrc = '/plugins/compose.manager/javascript/composeDashboard.js';
 $dashboardJsVer = @filemtime('/usr/local/emhttp' . $dashboardJsSrc);
 if ($dashboardJsVer) $dashboardJsSrc .= '?v=' . $dashboardJsVer;
 
-$configScript = <<<EOT
+require_once '/usr/local/emhttp/plugins/compose.manager/include/InterfaceLanguage.php';
+$configScript = compose_manager_i18n_scripts() . <<<EOT
 <script src="$iconsJsSrc"></script>
 <script src="$updatesJsSrc"></script>
 <script src="$operationsJsSrc"></script>

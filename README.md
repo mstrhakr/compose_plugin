@@ -186,6 +186,15 @@ Access **Settings → Compose** in the unRAID web UI. Key options:
 - **Backup Settings** — Backup destination, retention, and optional scheduled backups.
 - **Debug Logging** — Log detailed compose command output to syslog.
 
+## Interface Language
+
+The interface follows the language selected in unRAID. Simplified Chinese (`zh-CN`) is included. When unRAID is set to English (the empty locale), the browser language is used instead, so a Chinese browser shows a Chinese interface without changing any server setting. A string without a translation stays English.
+
+- Force a language for one page with `?composeLocale=zh-CN` (or `en` to turn translations off).
+- Persist a choice with `ComposeI18n.setLocale('zh-CN')` in the browser console; `ComposeI18n.setLocale('en')` removes it. The page reloads.
+- The catalogs live in `source/compose.manager/javascript/i18n/`. Each one is a list of English source strings mapped to their translation, plus a few regular expressions for messages that contain values. Strings the plugin already marks with unRAID's `_()` / `_(...)_` are still translated by an installed language pack; the plugin catalog covers the remaining interface text.
+- To add a language, copy `zh-CN.js` to `<locale>.js`, translate its entries, and load it next to `zh-CN.js` in `include/InterfaceLanguage.php`. Use unRAID's locale code, such as `de_DE`.
+
 ## Usage
 
 ### Creating a Stack
