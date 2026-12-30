@@ -170,10 +170,26 @@ class TerminalSessionTest extends TestCase
         $this->assertStringEndsWith("finished\r\n", file_get_contents($this->file . '.log'));
     }
 
+    public function testSocketPathFollowsTheActiveNginxRoute(): void
+    {
+        $config = $this->directory . '/locations.conf';
+        $path = fn() => \composeTtydSocketPath('compose_log_web', '/var/tmp/', $config);
+
+        $this->assertSame('/var/tmp/compose_log_web.sock', $path(), 'missing config');
+
+        // Unraid 6.12.0 to 7.4.1
+        file_put_contents($config, 'proxy_pass http://unix:/var/tmp/$1.sock:/$2;');
+        $this->assertSame('/var/tmp/compose_log_web.sock', $path());
+
+        // Unraid 7.4.2
+        file_put_contents($config, 'proxy_pass http://unix:/var/tmp/webgui-terminal-$1.sock:/$2;');
+        $this->assertSame('/var/tmp/webgui-terminal-compose_log_web.sock', $path());
+    }
+
     public function testSocketCreatedDuringLastIntervalIsCheckedAtDeadline(): void
     {
         $socketName = 'compose_test_boundary_' . bin2hex(random_bytes(8));
-        $socketPath = sys_get_temp_dir() . "/$socketName.sock";
+        $socketPath = \composeTtydSocketPath($socketName, sys_get_temp_dir());
         $child = proc_open(['bash', '-c', 'sleep 0.1; touch ' . escapeshellarg($socketPath)], [
             0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
         ], $pipes);

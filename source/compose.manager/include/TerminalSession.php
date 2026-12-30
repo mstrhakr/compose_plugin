@@ -3,6 +3,21 @@
 require_once __DIR__ . '/UiOperation.php';
 
 /**
+ * Socket path that nginx's /logterminal/<name>/ route connects to.
+ * Unraid 7.4.2 added a "webgui-terminal-" prefix; older versions have none,
+ * so read the active route instead of comparing version numbers.
+ */
+function composeTtydSocketPath(
+    string $socketName,
+    string $dir = COMPOSE_TTYD_SOCKET_DIR,
+    string $nginxConfig = '/etc/nginx/conf.d/locations.conf'
+): string {
+    $nginx = (string) @file_get_contents($nginxConfig);
+    $prefix = str_contains($nginx, '/var/tmp/webgui-terminal-$1.sock') ? 'webgui-terminal-' : '';
+    return rtrim($dir, '/') . "/$prefix$socketName.sock";
+}
+
+/**
  * Wait for ttyd UNIX socket to exist.
  *
  * @param string $socketName Base name of socket file (without path)
@@ -12,7 +27,7 @@ require_once __DIR__ . '/UiOperation.php';
  */
 function waitForTtydSocket($socketName, $timeoutMs = 2000, $intervalMs = 100, $tmpDir = COMPOSE_TTYD_SOCKET_DIR)
 {
-    $socketPath = rtrim($tmpDir, '/') . "/$socketName.sock";
+    $socketPath = composeTtydSocketPath($socketName, $tmpDir);
     if ($timeoutMs < 0 || $intervalMs <= 0) {
         throw new InvalidArgumentException('Invalid terminal readiness timeout.');
     }
@@ -219,7 +234,7 @@ function composeConnectTerminalViewer(string $id, bool $retry = false): array
     }
     $file = composeUiOperationFile('terminal-session', $id);
     $socketName = 'compose_action_' . $id;
-    $socket = rtrim(COMPOSE_TTYD_SOCKET_DIR, '/') . "/$socketName.sock";
+    $socket = composeTtydSocketPath($socketName);
     $lock = fopen($file . '.viewer.lock', 'c+');
     if ($lock === false) throw new RuntimeException('Unable to open viewer startup lock.');
     try {
