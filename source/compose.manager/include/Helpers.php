@@ -26,7 +26,7 @@ function execComposeCommandInTTY($cmd, $debug, $logFile = '', $socketOverride = 
 {
     global $socket_name;
     $effectiveSocket = $socketOverride !== '' ? $socketOverride : $socket_name;
-    $socketFile = rtrim(COMPOSE_TTYD_SOCKET_DIR, '/') . "/$effectiveSocket.sock";
+    $socketFile = composeTtydSocketPath($effectiveSocket);
     if (defined('COMPOSE_SKIP_TTYD_EXEC') && COMPOSE_SKIP_TTYD_EXEC) {
         composeLogger("Skipping ttyd execution in test mode: " . $cmd, ['command' => $cmd], 'user', 'debug', 'ttyd');
         return;

@@ -608,7 +608,7 @@ class ComposeUtilTest extends TestCase
     {
         $socketName = 'compose_test_wait_success_' . uniqid();
         $tmpDir = sys_get_temp_dir();
-        $socketPath = "$tmpDir/$socketName.sock";
+        $socketPath = composeTtydSocketPath($socketName, $tmpDir);
         @unlink($socketPath);
         touch($socketPath);
 

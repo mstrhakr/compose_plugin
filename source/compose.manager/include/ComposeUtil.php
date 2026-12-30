@@ -110,7 +110,7 @@ switch ($_POST['action']) {
             // Sanitise container name for use as socket filename
             $safeName = preg_replace('/[^a-zA-Z0-9_.-]/', '_', $containerName);
             $socketName = "compose_ct_" . $safeName;
-            $socketFile = rtrim(COMPOSE_TTYD_SOCKET_DIR, '/') . "/$socketName.sock";
+            $socketFile = composeTtydSocketPath($socketName);
 
             // Kill any existing ttyd on this socket (pkill -f is more robust
             // than pgrep|awk — ensures stale read-only instances are gone)
@@ -129,7 +129,7 @@ switch ($_POST['action']) {
             // Wait for ttyd to create the socket (up to 2s) to avoid 502
             waitForTtydSocket($socketName);
 
-            // /logterminal/ proxies to COMPOSE_TTYD_SOCKET_DIR/<name>.sock with full
+            // /logterminal/ proxies to composeTtydSocketPath(<name>) with full
             // bidirectional WebSocket — writable because we omit -R.
             echo "/logterminal/$socketName/";
         }
@@ -140,7 +140,7 @@ switch ($_POST['action']) {
         if ($containerName) {
             $safeName = preg_replace('/[^a-zA-Z0-9_.-]/', '_', $containerName);
             $socketName = "compose_log_" . $safeName;
-            $socketFile = rtrim(COMPOSE_TTYD_SOCKET_DIR, '/') . "/$socketName.sock";
+            $socketFile = composeTtydSocketPath($socketName);
 
             // Kill any existing ttyd on this socket
             exec("pkill -f " . escapeshellarg($socketName . ".sock") . " 2>/dev/null");
